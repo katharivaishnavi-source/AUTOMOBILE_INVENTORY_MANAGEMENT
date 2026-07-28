@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Management Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-gray-800 p-6 text-sm">
+
+    <div class="container mx-auto max-w-7xl">
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-4 mb-6">
+            <div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Processing Pipeline Ledger</h1>
+                <p class="text-xs text-slate-500">Administrative Operations Matrix (Underwriting Risk Verification Loop Enabled)</p>
+            </div>
+            <div id="greedy-metric-box" class="bg-slate-900 text-slate-100 px-5 py-3 shadow rounded-xl text-xs font-mono border border-slate-800">
+                ⚡ Showroom Liquidity Weight Score: <span id="liquidity-index" class="text-emerald-400 font-bold text-sm ml-1">₹0</span>
+            </div>
+        </header>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950 text-slate-200 text-[11px] uppercase tracking-wider font-bold border-b border-slate-800">
+                            <th scope="col" class="p-4">Tx ID</th>
+                            <th scope="col" class="p-4">Car Info</th>
+                            <th scope="col" class="p-4">Customer Details</th>
+                            <th scope="col" class="p-4">Method Route</th>
+                            <th scope="col" class="p-4">Valuation Price</th>
+                            <th scope="col" class="p-4">Stage Status</th>
+                            <th scope="col" class="p-4 text-center">Operational Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sales-rows" class="divide-y divide-slate-100 text-slate-700 bg-white"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden p-12 text-center text-slate-400 font-medium">
+                No active pipeline contract transactions tracked in matrix memory space.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function evaluateGreedyLiquidityScore(transactions) {
+            if(!transactions || transactions.length === 0) return 0;
+            let totalShowroomLiquidityWeight = 0;
+            transactions.forEach(t => {
+                if(t.stage === "Sold") {
+                    totalShowroomLiquidityWeight += ((t.price || 0) * 0.15);
+                } else if (t.stage === "In Process") {
+                    totalShowroomLiquidityWeight += ((t.price || 0) * 0.05);
+                }
+            });
+            return totalShowroomLiquidityWeight;
+        }
+
+        async function fetchSalesLedgerData() {
+            try {
+                const response = await fetch('/api/sales');
+                if (!response.ok) throw new Error("Ledger API extraction rejection.");
+                const data = await response.json();
+                
+                const tbody = document.getElementById('sales-rows');
+                const emptyState = document.getElementById('empty-state');
+                tbody.innerHTML = '';
+
+                const gScore = evaluateGreedyLiquidityScore(data.sales);
+                document.getElementById('liquidity-index').innerText = "₹" + Math.round(gScore).toLocaleString('en-IN');
+
+                if(!data.sales || data.sales.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+
+                data.sales.forEach(tx => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50/80 transition-colors";
+                    
+                    let stageClass = "bg-amber-50 text-amber-700 border-amber-200";
+                    let rowDecoration = "";
+
+                    if (tx.stage === "Sold") {
+                        stageClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                    } else if (tx.stage === "Cancelled") {
+                        stageClass = "bg-slate-100 text-slate-400 border-slate-200";
+                        rowDecoration = "opacity-60 line-through text-slate-400";
+                    }
+
+                    let actionsHTML = tx.stage === "In Process" ? `
+                        <div class="flex gap-2 justify-center">
+                            <button onclick="processAction('${tx.transaction_id}', 'Confirm Sale')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-sm">Confirm</button>
+                            <button onclick="processAction('${tx.transaction_id}', 'Cancel')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer">Cancel</button>
+                        </div>
+                    ` : `<span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Archived Node</span>`;
+
+                    row.innerHTML = `
+                        <td class="p-4 font-mono text-blue-600 font-semibold ${rowDecoration}">${tx.transaction_id}</td>
+                        <td class="p-4 font-bold text-slate-900 ${rowDecoration}">${tx.car_name}</td>
+                        <td class="p-4 text-slate-600 ${rowDecoration}">${tx.customer || 'N/A'}</td>
+                        <td class="p-4 text-xs font-medium text-slate-500 ${rowDecoration}">${tx.payment}</td>
+                        <td class="p-4 font-black text-slate-900 ${rowDecoration}">₹${(tx.price || 0).toLocaleString('en-IN')}</td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded-md text-xs font-bold border ${stageClass}">${tx.stage}</span></td>
+                        <td class="p-4 text-center">${actionsHTML}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Dashboard engine loop polling exception:", err);
+            }
+        }
+
+        async function processAction(txId, action) {
+            try {
+                const res = await fetch('/api/sales', {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ transaction_id: txId, action: action })
+                });
+                const output = await res.json();
+                if(!output.success) alert(output.message || "Action processed with alternative fallback sequence.");
+                fetchSalesLedgerData();
+            } catch (err) {
+                alert("Critical management channel breakdown tracking transaction stage switch.");
+            }
+        }
+
+        fetchSalesLedgerData();
+        setInterval(fetchSalesLedgerData, 4000);
+    </script>
+</body>
+</html>

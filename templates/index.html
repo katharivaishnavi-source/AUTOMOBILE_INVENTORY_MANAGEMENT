@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ showroom_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .welcome-bg {
+            background-image: linear-gradient(to bottom, rgba(37, 53, 90, 0.75), rgba(45, 37, 37, 0.85)), 
+                              url('https://stimg.cardekho.com/images/carexteriorimages/630x420/Kia/Carnival/8001/1774601542816/front-left-side-47.jpg');
+            background-size: cover; background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <div id="welcome-screen" class="min-h-screen flex flex-col justify-center items-center welcome-bg text-white p-6 text-center transition-all duration-700">
+        <h1 class="text-7xl font-black tracking-tighter mb-4 text-white drop-shadow-2xl">KIA <span class="text-red-500">SIGNATURE</span></h1>
+        <button onclick="enterShowroom()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-full shadow-2xl transform hover:scale-105 transition-all">
+            EXPLORE LIVE FLEET
+        </button>
+    </div>
+
+    <div id="main-catalog" class="hidden container mx-auto p-6 max-w-7xl">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-6 mb-8">
+            <div>
+                <h1 class="text-4xl font-extrabold text-slate-950 tracking-tight">{{ showroom_name }}</h1>
+                <p class="text-slate-500 text-sm">ADA Algorithmic Multi-Model Inventory Console</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-white border p-2 rounded-xl shadow-sm">
+                    <span class="text-xs font-bold text-slate-400 uppercase pl-2">Sort:</span>
+                    <select id="sort-picker" onchange="applySortingAlgorithm()" class="text-xs font-bold bg-slate-100 p-2 rounded-lg outline-none">
+                        <option value="none">Default Order</option>
+                        <option value="asc">Price: Low to High</option>
+                        <option value="desc">Price: High to Low</option>
+                    </select>
+                </div>
+                <div class="bg-slate-900 text-white px-5 py-3 rounded-xl font-semibold text-sm">
+                    Live Stock Count: <span id="stock-counter" class="text-red-500 font-mono text-lg ml-1">0</span>
+                </div>
+                <a href="/dashboard" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold text-sm shadow transition-colors">Ledger Pipeline ↗</a>
+            </div>
+        </header>
+
+        <div id="cars-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+    </div>
+
+    <div id="details-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden transform transition-all my-8">
+            <div class="relative h-56 w-full bg-slate-200">
+                <img id="modal-car-img" src="" alt="Kia Preview" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 p-6 flex flex-col justify-end">
+                    <h3 id="modal-car-name" class="text-3xl font-bold text-white mb-0.5"></h3>
+                    <p id="modal-car-id" class="text-xs text-red-400 tracking-widest font-mono uppercase"></p>
+                </div>
+            </div>
+            
+            <div class="p-6 overflow-y-auto max-h-[65vh]">
+                <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl text-xs border mb-6">
+                    <div><span class="text-slate-400 block mb-0.5">Engine Variant</span><span id="modal-engine" class="font-bold text-slate-800 text-sm"></span></div>
+                    <div><span class="text-slate-400 block mb-0.5">Tested Fuel Mileage</span><span id="modal-mileage" class="font-bold text-slate-800 text-sm"></span></div>
+                    <div><span class="text-slate-400 block mb-0.5">Model Blueprint Year</span><span id="modal-year" class="font-bold text-slate-800 text-sm"></span></div>
+                    <div><span class="text-slate-400 block mb-0.5">Current Stock Status</span><span id="modal-stock-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded font-black text-[10px]"></span></div>
+                    <div class="col-span-2 border-t pt-3 mt-1"><span class="text-slate-500 block text-xs font-semibold">Ex-Showroom Base Pricing</span><span id="modal-price" class="text-2xl font-black text-red-600"></span></div>
+                </div>
+
+                <div id="checkout-form-container" class="hidden border-t border-slate-200 pt-6">
+                    <h4 class="font-extrabold text-lg text-slate-900 mb-4 tracking-tight">Step 2: Complete Checkout Validation Fields</h4>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Customer Full Name</label>
+                                <input type="text" id="cust-name" placeholder="Sanjana" class="w-full border p-2.5 text-sm rounded-lg outline-none focus:ring-2 focus:ring-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Contact Mobile Number</label>
+                                <div class="flex">
+                                    <select id="cust-country" class="border border-r-0 p-2.5 text-xs rounded-l-lg bg-slate-100 font-mono focus:outline-none">
+                                        <option value="+91">+91 (IN)</option>
+                                        <option value="+1">+1 (US)</option>
+                                        <option value="+44">+44 (UK)</option>
+                                        <option value="+61">+61 (AU)</option>
+                                        <option value="+971">+971 (UAE)</option>
+                                    </select>
+                                    <input type="text" id="cust-phone" maxlength="10" placeholder="10 Digits Only" class="w-full border p-2.5 text-sm rounded-r-lg outline-none font-mono only-digits focus:ring-2 focus:ring-slate-900">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Select Payment Processing Mechanism</label>
+                            <select id="cust-payment" onchange="togglePaymentFields()" class="w-full border p-2.5 text-sm rounded-lg bg-white font-semibold">
+                                <option value="Full Cash / Down Payment Options">1. Full Cash / Down Payment Options</option>
+                                <option value="Equated Monthly Installment (EMI Plan)">2. Equated Monthly Installment (EMI Plan)</option>
+                                <option value="Bank Automated Infrastructure Loan">3. Bank Automated Infrastructure Loan Route</option>
+                            </select>
+                        </div>
+
+                        <div id="sub-cash" class="payment-sub-form bg-slate-50 p-4 border rounded-xl space-y-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase">Required Payment Method Route</label>
+                            <select id="cash-route-type" class="w-full border p-2 text-sm rounded-lg bg-white font-medium">
+                                <option value="UPI">UPI Protocol Gateway</option>
+                                <option value="Card">Credit / Debit Card Token Node</option>
+                                <option value="Net Banking">Secure Net Banking Node</option>
+                                <option value="Cash">Physical Showroom Vault Cash</option>
+                            </select>
+                        </div>
+
+                        <div id="sub-emi" class="payment-sub-form hidden bg-slate-50 p-4 border rounded-xl space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Monthly Net Income (₹)</label>
+                                    <input type="text" id="emi-income" class="w-full border p-2 text-sm rounded-lg only-digits shadow-sm" placeholder="Digits only">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Employment Designation</label>
+                                    <select id="emi-job" class="w-full border p-2 text-sm rounded-lg bg-white">
+                                        <option value="Salaried Corporate">Salaried Corporate</option>
+                                        <option value="Self Employed Professional">Self Employed Professional</option>
+                                        <option value="Business Operations Node">Business Operations Node</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Bank Account Number (8-18 Digits)</label>
+                                    <input type="text" id="emi-acc" minlength="8" maxlength="18" class="w-full border p-2 text-sm rounded-lg font-mono only-digits">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">IFSC Routing Code (11 Chars)</label>
+                                    <input type="text" id="emi-ifsc" maxlength="11" class="w-full border p-2 text-sm rounded-lg uppercase font-mono alphanumeric-only" placeholder="e.g. SBIN0001234">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Down Payment Amount (₹)</label>
+                                    <input type="text" id="emi-down" class="w-full border p-2 text-sm rounded-lg only-digits" placeholder="Must be < Price" oninput="runEMIEngineMath()">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">EMI Tenure Months</label>
+                                    <select id="emi-tenure" onchange="runEMIEngineMath()" class="w-full border p-2 text-sm rounded-lg bg-white font-mono">
+                                        <option value="12">12 Months</option>
+                                        <option value="24">24 Months</option>
+                                        <option value="36">36 Months</option>
+                                        <option value="48">48 Months</option>
+                                        <option value="60">60 Months</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-100 p-3 rounded-lg text-xs font-semibold text-blue-900 flex justify-between items-center">
+                                <div>Interest Evaluation Block: <span class="text-blue-600 block font-bold">8.5% Fixed P.A.</span></div>
+                                <div class="text-right">Calculated Obligation: <span id="emi-calc-output" class="text-red-600 font-mono block text-sm font-black">₹0 / mo</span></div>
+                            </div>
+                        </div>
+
+                        <div id="sub-loan" class="payment-sub-form hidden bg-slate-50 p-4 border rounded-xl space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Select Underwriting Bank Nodes (Choose At Least One)</label>
+                                <div id="bank-checkbox-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-white p-3 border rounded-lg">
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="State Bank of India" class="bank-node-check rounded text-slate-900"> SBI</label>
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="HDFC Bank" class="bank-node-check rounded text-slate-900"> HDFC</label>
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="ICICI Bank" class="bank-node-check rounded text-slate-900"> ICICI</label>
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="Axis Bank" class="bank-node-check rounded text-slate-900"> AXIS</label>
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="Kotak Mahindra Bank" class="bank-node-check rounded text-slate-900"> KOTAK</label>
+                                    <label class="flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="checkbox" value="Punjab National Bank" class="bank-node-check rounded text-slate-900"> PNB</label>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Operational Account No (8-18 Digits)</label>
+                                    <input type="text" id="loan-acc" minlength="8" maxlength="18" class="w-full border p-2 text-sm rounded-lg font-mono only-digits">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase">IFSC Routing Token (11 Chars)</label>
+                                    <input type="text" id="loan-ifsc" maxlength="11" class="w-full border p-2 text-sm rounded-lg uppercase font-mono alphanumeric-only" placeholder="11 character token">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="submitPurchaseRequest()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 rounded-xl text-sm transition-all shadow-md">
+                            DISPATCH PURCHASE CONTRACT
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 mt-6 border-t pt-4" id="modal-action-footer">
+                    <button onclick="closeModal()" class="px-5 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-200 transition-colors">Cancel / Exit</button>
+                    <button id="modal-buy-btn" class="px-6 py-2.5 bg-red-600 text-white rounded-xl text-sm font-extrabold shadow">Select Vehicle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTargetPrice = 0;
+        let activeCarId = null;
+        let globalCarsDataset = [];
+
+        function enterShowroom() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('main-catalog').classList.remove('hidden');
+            initializeFleetSync();
+        }
+
+        function applyMergeSort(array, order) {
+            if (array.length <= 1) return array;
+            const mid = Math.floor(array.length / 2);
+            const left = applyMergeSort(array.slice(0, mid), order);
+            const right = applyMergeSort(array.slice(mid), order);
+            return merge(left, right, order);
+        }
+
+        function merge(left, right, order) {
+            let result = [], l = 0, r = 0;
+            while (l < left.length && r < right.length) {
+                let condition = order === 'asc' ? left[l].price < right[r].price : left[l].price > right[r].price;
+                if (condition) { result.push(left[l++]); } 
+                else { result.push(right[r++]); }
+            }
+            return result.concat(left.slice(l)).concat(right.slice(r));
+        }
+
+        function applySortingAlgorithm() {
+            const mode = document.getElementById('sort-picker').value;
+            if(mode === 'none') {
+                renderGridElements(globalCarsDataset);
+            } else {
+                let sortedResult = applyMergeSort([...globalCarsDataset], mode);
+                renderGridElements(sortedResult);
+            }
+        }
+
+        async function initializeFleetSync() {
+            try {
+                const res = await fetch('/api/cars');
+                const data = await res.json();
+                document.getElementById('stock-counter').innerText = data.remaining_stock;
+                globalCarsDataset = data.cars;
+                applySortingAlgorithm();
+            } catch (err) {
+                console.error("API Error Syncing Fleet Data:", err);
+            }
+        }
+
+        function renderGridElements(carsArray) {
+            const grid = document.getElementById('cars-grid');
+            grid.innerHTML = '';
+            carsArray.forEach(car => {
+                let badgeColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                if (car.status === "In Process") badgeColor = "bg-amber-50 text-amber-700 border-amber-200";
+                if (car.status === "Sold") badgeColor = "bg-rose-50 text-rose-500 border-rose-200";
+
+                const card = document.createElement('div');
+                card.className = "bg-white border rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between p-5";
+                card.innerHTML = `
+                    <div class="h-48 bg-slate-100 relative mb-4">
+                        <img src="${car.image}" class="w-full h-full object-cover rounded-xl" alt="Car Asset Element">
+                        <span class="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded border font-semibold ${badgeColor}">${car.status}</span>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">${car.name}</h3>
+                        <p class="text-xs text-gray-400 font-mono mb-2">${car.id}</p>
+                        <div class="text-2xl font-black text-slate-900">₹${car.price.toLocaleString('en-IN')}</div>
+                    </div>
+                    <button onclick="triggerSpecificationModal('${car.id}')" class="w-full mt-4 bg-slate-950 hover:bg-slate-800 text-white py-2 rounded-xl text-xs font-bold transition-colors">Inspect Specifications</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function triggerSpecificationModal(carId) {
+            activeCarId = carId;
+            const car = globalCarsDataset.find(c => c.id === carId);
+            if(car) {
+                currentTargetPrice = car.price;
+                document.getElementById('modal-car-name').innerText = car.name;
+                document.getElementById('modal-car-id').innerText = car.id;
+                document.getElementById('modal-engine').innerText = car.engine;
+                document.getElementById('modal-mileage').innerText = car.mileage;
+                document.getElementById('modal-year').innerText = car.year;
+                document.getElementById('modal-car-img').src = car.image;
+                document.getElementById('modal-price').innerText = "₹" + car.price.toLocaleString('en-IN');
+                
+                const badge = document.getElementById('modal-stock-badge');
+                badge.innerText = car.status;
+                badge.className = "inline-block mt-0.5 px-2 py-0.5 rounded font-black text-[10px]";
+                
+                const buyBtn = document.getElementById('modal-buy-btn');
+                document.getElementById('checkout-form-container').classList.add('hidden');
+                
+                // Clear UI Inputs safely
+                document.getElementById('cust-name').value = '';
+                document.getElementById('cust-phone').value = '';
+                document.getElementById('emi-acc').value = '';
+                document.getElementById('emi-ifsc').value = '';
+                document.getElementById('loan-acc').value = '';
+                document.getElementById('loan-ifsc').value = '';
+                document.getElementById('emi-down').value = '';
+                document.getElementById('emi-income').value = '';
+                document.getElementById('emi-calc-output').innerText = "₹0 / mo";
+                document.querySelectorAll('.bank-node-check').forEach(cb => cb.checked = false);
+
+                if (car.status === "In Stock") {
+                    buyBtn.disabled = false;
+                    buyBtn.innerText = "Select Vehicle";
+                    buyBtn.className = "px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-extrabold cursor-pointer";
+                    buyBtn.onclick = () => { document.getElementById('checkout-form-container').classList.remove('hidden'); };
+                    badge.classList.add("bg-emerald-50", "text-emerald-700", "border", "border-emerald-200");
+                } else {
+                    buyBtn.disabled = true;
+                    buyBtn.innerText = "Unavailable";
+                    buyBtn.className = "px-6 py-2.5 bg-slate-300 text-slate-500 rounded-xl text-sm font-extrabold cursor-not-allowed";
+                    if(car.status === "Sold") badge.classList.add("bg-rose-50", "text-rose-700", "border", "border-rose-200");
+                    if(car.status === "In Process") badge.classList.add("bg-amber-50", "text-amber-700", "border", "border-amber-200");
+                }
+                
+                document.getElementById('details-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeModal() { document.getElementById('details-modal').classList.add('hidden'); }
+        
+        function togglePaymentFields() {
+            const val = document.getElementById('cust-payment').value;
+            document.querySelectorAll('.payment-sub-form').forEach(d => d.classList.add('hidden'));
+            if(val === 'Full Cash / Down Payment Options') document.getElementById('sub-cash').classList.remove('hidden');
+            if(val === 'Equated Monthly Installment (EMI Plan)') document.getElementById('sub-emi').classList.remove('hidden');
+            if(val === 'Bank Automated Infrastructure Loan') document.getElementById('sub-loan').classList.remove('hidden');
+        }
+
+        function runEMIEngineMath() {
+            const down = parseFloat(document.getElementById('emi-down').value) || 0;
+            const tenure = parseInt(document.getElementById('emi-tenure').value) || 12;
+            
+            if(down >= currentTargetPrice) {
+                document.getElementById('emi-calc-output').innerText = "Down payment too high";
+                return;
+            }
+
+            const principal = currentTargetPrice - down;
+            if(principal <= 0) {
+                document.getElementById('emi-calc-output').innerText = "₹0 / mo";
+                return;
+            }
+            const annualRate = 0.085;
+            const monthlyRate = annualRate / 12;
+            const emi = (principal * monthlyRate * Math.pow(1 + monthlyRate, tenure)) / (Math.pow(1 + monthlyRate, tenure) - 1);
+            document.getElementById('emi-calc-output').innerText = "₹" + Math.round(emi).toLocaleString('en-IN') + "/mo";
+        }
+
+        async function submitPurchaseRequest() {
+            const nameInput = document.getElementById('cust-name').value.trim();
+            const phoneInput = document.getElementById('cust-phone').value.trim();
+            const paymentMethod = document.getElementById('cust-payment').value;
+            
+            if (!nameInput || phoneInput.length !== 10) {
+                alert("Client-side validation warning: Ensure Name is filled and Mobile input is exactly 10 digits.");
+                return;
+            }
+
+            let paymentDetails = {};
+
+            if (paymentMethod === "Full Cash / Down Payment Options") {
+                paymentDetails = { route_type: document.getElementById('cash-route-type').value };
+            } 
+            else if (paymentMethod === "Equated Monthly Installment (EMI Plan)") {
+                const acc = document.getElementById('emi-acc').value.trim();
+                const ifsc = document.getElementById('emi-ifsc').value.trim();
+                const downVal = parseFloat(document.getElementById('emi-down').value) || 0;
+
+                if(acc.length < 8 || acc.length > 18 || ifsc.length !== 11) {
+                    alert("EMI structural constraints error: Account layout must track 8-18 digits, IFSC must be 11 characters.");
+                    return;
+                }
+                if(downVal >= currentTargetPrice) {
+                    alert("Down payment must strictly execute beneath overall base price configuration.");
+                    return;
+                }
+
+                paymentDetails = { acc: acc, ifsc: ifsc, down_payment: downVal, tenure: document.getElementById('emi-tenure').value };
+            } 
+            else if (paymentMethod === "Bank Automated Infrastructure Loan") {
+                const acc = document.getElementById('loan-acc').value.trim();
+                const ifsc = document.getElementById('loan-ifsc').value.trim();
+                
+                const chosenBanks = [];
+                document.querySelectorAll('.bank-node-check:checked').forEach(cb => chosenBanks.push(cb.value));
+
+                if (chosenBanks.length === 0) {
+                    alert("Please select at least one infrastructure banking checkbox option.");
+                    return;
+                }
+                if(acc.length < 8 || acc.length > 18 || ifsc.length !== 11) {
+                    alert("Loan Account layouts parameters require 8-18 digits and an 11 character IFSC sequence.");
+                    return;
+                }
+
+                paymentDetails = { acc: acc, ifsc: ifsc, selected_banks: chosenBanks };
+            }
+
+            const payload = {
+                car_id: activeCarId,
+                name: nameInput,
+                phone: phoneInput,
+                country_code: document.getElementById('cust-country').value,
+                payment_method: paymentMethod,
+                payment_details: paymentDetails
+            };
+
+            try {
+                const res = await fetch('/api/purchase', {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const out = await res.json();
+                alert(out.message);
+                if (out.success) {
+                    closeModal(); 
+                    initializeFleetSync();
+                }
+            } catch (err) {
+                alert("Critical backend operational API transmission failure.");
+            }
+        }
+        
+        document.addEventListener('input', function(e) {
+            if(e.target.classList.contains('only-digits')) {
+                e.target.value = e.target.value.replace(/\D/g, '');
+            }
+            if(e.target.classList.contains('alphanumeric-only')) {
+                e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
+            }
+        });
+    </script>
+</body>
+</html>
